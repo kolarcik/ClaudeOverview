@@ -23,6 +23,14 @@ open ClaudeOverview.app
 
 `make-app.sh` sestaví release, složí ikonu z `Resources/icon-1024.png` a zabalí vše do `ClaudeOverview.app`.
 
+DMG pro release (vznikne v `dist/`):
+
+```bash
+./make-dmg.sh
+```
+
+Aplikace je podepsaná jen lokálně (ad-hoc), ne certifikátem Apple Developer, a není notarizovaná. Na jiném Macu ji proto macOS při prvním spuštění zablokuje: otevři ji přes pravé tlačítko → Otevřít, nebo ji povol v Nastavení systému → Soukromí a zabezpečení.
+
 Protože Command Line Tools neobsahují makra SwiftUI, kód nepoužívá `@State` ani `@Observable`. Stav drží `Store` (`ObservableObject`) a nastavení `@AppStorage`.
 
 ## Hooks pro přesný stav

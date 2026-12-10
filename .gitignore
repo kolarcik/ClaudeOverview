@@ -3,3 +3,4 @@
 *.xcodeproj/
 ClaudeOverview.app/
 .DS_Store
+dist/
