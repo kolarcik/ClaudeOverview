@@ -1,0 +1,76 @@
+# Claude Overview
+
+Aplikace pro macOS, která přehledně ukazuje rozdělané projekty a sessions v Claude Code: v jakém jsou stavu, co na tebe čeká a jak daleko je práce v gitu.
+
+## Co umí
+
+- **Přehled projektů** s kartami: stav, větev, fáze práce (Rozpracováno → Commit → Push → V main), důvod stavu a poslední session.
+- **Stavy sessions**: čeká na povolení, ptá se tě, pracuje, tvůj tah, otevřená. S hooks jsou přesné a mění se okamžitě.
+- **Časová osa** sessions za posledních 14 dní.
+- **Detail projektu**: kde jsi skončil (poslední prompt a odpověď), seznam sessions, necommitnuté soubory.
+- **Otevření session v aplikaci Claude** (nebo pokračování v Terminálu).
+- **Ikona v řádku nabídek** s počtem sessions, které na tebe čekají. Dá se vypnout v Nastavení.
+- Projekty z postranního panelu aplikace Claude mají přednost před složkou.
+
+## Sestavení
+
+Stačí Command Line Tools (Xcode není potřeba), macOS 14 nebo novější.
+
+```bash
+./make-app.sh
+open ClaudeOverview.app
+```
+
+`make-app.sh` sestaví release, složí ikonu z `Resources/icon-1024.png` a zabalí vše do `ClaudeOverview.app`.
+
+Protože Command Line Tools neobsahují makra SwiftUI, kód nepoužívá `@State` ani `@Observable`. Stav drží `Store` (`ObservableObject`) a nastavení `@AppStorage`.
+
+## Hooks pro přesný stav
+
+Bez hooks se stav sessions jen odhaduje. Instalace přidá do `~/.claude/settings.json` hooks pro události SessionStart, UserPromptSubmit, PostToolUse, PermissionRequest, Notification, Stop a SessionEnd:
+
+```bash
+python3 hooks/install.py
+```
+
+Skript hooku se zkopíruje do `~/.claude-overview/hook.sh` a zapisuje do `~/.claude-overview/events.log`. U událostí nástrojů ukládá jen ID session. Před změnou se uloží záloha `settings.json`. Odebrání:
+
+```bash
+python3 ~/.claude-overview/install.py --uninstall
+```
+
+## Odkud bere data
+
+Vše jen lokálně, nic se neodesílá:
+
+| Zdroj | Co z něj čte |
+|---|---|
+| `~/.claude/projects/*/*.jsonl` | přepisy sessions (jen začátek a konec souboru) |
+| `~/.claude/sessions/*.json` | běžící sessions |
+| `~/.claude-overview/events.log` | události z hooks |
+| `~/Library/Application Support/Claude/claude-code-sessions/` | sessions aplikace Claude a jejich ID |
+| `~/Library/Application Support/Claude/claude_desktop_config.json` | projekty z postranního panelu aplikace Claude |
+| `git` v každém projektu | větev, změny, nepushnuté commity |
+
+Formáty těchto souborů jsou interní a nedokumentované, takže je nová verze Claude Code nebo aplikace Claude může změnit. Stejně tak odkazy `claude://code/continue?session=local_…` a `claude://resume?session=<id>`.
+
+## Ladicí volby
+
+```bash
+.build/release/ClaudeOverview --dump                     # výpis načtených projektů a stavů
+.build/release/ClaudeOverview --render-menubar out.png   # obsah menu baru jako obrázek
+echo "Mám pokračovat?" | .build/release/ClaudeOverview --check-question
+open ClaudeOverview.app --args --project Homeki          # otevře rovnou detail projektu
+open ClaudeOverview.app --args --about                   # otevře okno O aplikaci
+open ClaudeOverview.app --args --settings                # otevře Nastavení
+```
+
+## Ikona
+
+Ikonu vykresluje `design/make-icon.swift`:
+
+```bash
+swift design/make-icon.swift Resources/icon-1024.png
+```
+
+© 2026 Luděk Kolarčík
