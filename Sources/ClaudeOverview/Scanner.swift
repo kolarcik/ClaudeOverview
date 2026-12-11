@@ -62,6 +62,8 @@ enum Scanner {
             }
         }
 
+        sessions = mergeDesktopParts(sessions, desktop: desktop)
+
         var byPath: [String: [SessionInfo]] = [:]
         var groupNames: [String: String] = [:]
         for s in sessions {
@@ -110,6 +112,30 @@ enum Scanner {
             if $0.status != $1.status { return $0.status < $1.status }
             return $0.lastActivity > $1.lastActivity
         }
+    }
+
+    /// Sloučí přepisy, které patří k jedné session aplikace Claude, do jedné session.
+    /// Hlavní je aktuální přepis (určuje projekt a text), čas se bere přes všechny části.
+    static func mergeDesktopParts(_ sessions: [SessionInfo], desktop: [String: DesktopSession]) -> [SessionInfo] {
+        var out: [SessionInfo] = []
+        var parts: [String: [SessionInfo]] = [:]
+        for s in sessions {
+            if let local = s.desktopId { parts[local, default: []].append(s) } else { out.append(s) }
+        }
+        for (_, list) in parts {
+            guard list.count > 1 else { out += list; continue }
+            let current = list.first.flatMap { desktop[$0.id]?.currentCli }
+            var main = list.first { $0.id == current } ?? list.max { $0.end < $1.end }!
+            main.start = list.map(\.start).min() ?? main.start
+            main.end = list.map(\.end).max() ?? main.end
+            if main.phase == nil, let live = list.compactMap({ $0.phase == nil ? nil : $0 }).min(by: { $0.phase!.priority < $1.phase!.priority }) {
+                main.phase = live.phase; main.phaseSince = live.phaseSince; main.phaseMessage = live.phaseMessage
+                main.phaseQuestion = live.phaseQuestion; main.phaseFromHooks = live.phaseFromHooks
+            }
+            main.mergedParts = list.count
+            out.append(main)
+        }
+        return out
     }
 
     static func status(for p: Project) -> ProjectStatus {
@@ -257,7 +283,11 @@ enum Scanner {
     // MARK: - Sessions aplikace Claude
     // ~/Library/Application Support/Claude/claude-code-sessions/<účet>/<org>/local_*.json
 
-    struct DesktopSession { let id: String; let title: String?; let archived: Bool; var groupId: String?; var groupName: String? }
+    struct DesktopSession {
+        let id: String; let title: String?; let archived: Bool; var groupId: String?; var groupName: String?
+        /// Přepis, který aplikace Claude právě používá (ostatní jsou starší části téže session).
+        var currentCli: String?
+    }
 
     /// Projekty z postranního panelu aplikace Claude: local_… → (id skupiny, název).
     /// Uloženo v claude_desktop_config.json → preferences.epitaxyPrefs.dframe-group-scopes.
@@ -293,9 +323,14 @@ enum Scanner {
                   let id = o["sessionId"] as? String else { continue }
             let g = groups[id]
             let d = DesktopSession(id: id, title: o["title"] as? String, archived: o["isArchived"] as? Bool ?? false,
-                                   groupId: g?.id, groupName: g?.name)
+                                   groupId: g?.id, groupName: g?.name, currentCli: o["cliSessionId"] as? String)
             for key in ["cliSessionId", "lastAssistantCliSessionId"] {
                 if let cli = o[key] as? String, result[cli] == nil { result[cli] = d }
+            }
+            // Jedna session v aplikaci může mít víc přepisů: vznikají při přesunu do jiné
+            // složky nebo při převinutí. Všechny patří k téže session.
+            for case let cli as String in (o["priorCliSessionIds"] as? [Any]) ?? [] where result[cli] == nil {
+                result[cli] = d
             }
         }
         return result

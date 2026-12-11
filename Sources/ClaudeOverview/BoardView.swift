@@ -286,6 +286,7 @@ struct BoardCard: View {
             if let s = project.liveSessions.first ?? project.latestSession {
                 Button("Otevřít v Claude") { store.openInClaude(s) }
             }
+            Button("Skrýt projekt") { store.hide(project) }
             Divider()
             Menu("Přesunout do") {
                 ForEach(board.columns) { col in

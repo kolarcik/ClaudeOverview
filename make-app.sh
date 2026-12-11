@@ -8,6 +8,7 @@ rm -rf $APP
 mkdir -p $APP/Contents/MacOS $APP/Contents/Resources
 cp .build/release/ClaudeOverview $APP/Contents/MacOS/
 cp Resources/*.png $APP/Contents/Resources/
+cp hooks/hook.sh $APP/Contents/Resources/   # instalace hooks z aplikace (Nastavení, úvodní průvodce)
 mkdir -p $APP/Contents/Resources/cs.lproj   # systémové texty (menu, okna) v češtině
 # Ikona: z Resources/icon-1024.png (vykresluje design/make-icon.swift) složíme AppIcon.icns.
 ICONSET=$(mktemp -d)/AppIcon.iconset

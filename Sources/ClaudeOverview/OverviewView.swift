@@ -30,6 +30,7 @@ struct ContentView: View {
                 Section("Projekty") {
                     ForEach(store.projects) { p in
                         row(.project(p.id), p.name, color: p.isScratch ? .secondary : p.status.color, count: p.sessions.count)
+                            .contextMenu { Button("Skrýt projekt") { store.hide(p) } }
                     }
                 }
             }
@@ -52,6 +53,10 @@ struct ContentView: View {
             // Ladění: --about otevře rovnou okno O aplikaci.
             if CommandLine.arguments.contains("--about") { openWindow(id: "about") }
             if CommandLine.arguments.contains("--settings") { openSettings() }
+            // Úvodní průvodce při prvním spuštění (nebo ladicí --onboarding).
+            if !UserDefaults.standard.bool(forKey: SettingsKey.onboardingDone) || CommandLine.arguments.contains("--onboarding") {
+                openWindow(id: "onboarding")
+            }
             let args = CommandLine.arguments
             if let i = args.firstIndex(of: "--open-instruction"), i + 1 < args.count {
                 openWindow(value: URL(fileURLWithPath: args[i + 1]))
@@ -113,6 +118,10 @@ struct OverviewView: View {
                         ForEach(shown) { p in
                             Button { selection = .project(p.id) } label: { ProjectCard(project: p) }
                                 .buttonStyle(.plain)
+                                .contextMenu {
+                                    Button("Otevřít detail") { selection = .project(p.id) }
+                                    Button("Skrýt projekt") { store.hide(p) }
+                                }
                         }
                     }
                 }
@@ -132,7 +141,9 @@ struct OverviewView: View {
 
     private var subtitle: String {
         let real = store.projects.filter { !$0.isScratch }.count
-        var s = "\(real) projektů · \(store.totalSessions) sessions · \(store.liveCount) otevřených"
+        var s = Fmt.count(real, "projekt", "projekty", "projektů") + " · "
+            + Fmt.count(store.totalSessions, "session", "sessions", "sessions") + " · "
+            + Fmt.count(store.liveCount, "otevřená", "otevřené", "otevřených")
         if let d = store.lastRefresh { s += " · aktualizováno \(Fmt.ago(d))" }
         return s
     }

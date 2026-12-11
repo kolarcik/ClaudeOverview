@@ -45,6 +45,8 @@ struct ProjectDetailView: View {
             if let f = project.folder {
                 Button("Otevřít ve Finderu") { store.revealInFinder(f) }
             }
+            Button { store.hide(project) } label: { Label("Skrýt projekt", systemImage: "eye.slash") }
+                .help("Skryje projekt ze všech přehledů. Vrátíš ho v Nastavení → Skryté projekty.")
         }
     }
 

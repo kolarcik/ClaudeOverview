@@ -13,6 +13,9 @@ Aplikace pro macOS, která přehledně ukazuje rozdělané projekty a sessions v
 - **Otevření session v aplikaci Claude** (nebo pokračování v Terminálu).
 - **Ikona v řádku nabídek** s počtem sessions, které na tebe čekají. Dá se vypnout v Nastavení.
 - Projekty z postranního panelu aplikace Claude mají přednost před složkou.
+- Části jedné session aplikace Claude (po přesunu do jiné složky nebo převinutí) se slučují do jedné session.
+- **Archivované sessions** (v aplikaci Claude) a projekty jen s archivovanými sessions jsou skryté; zapneš je v Nastavení. Projekty jde i ručně skrýt (pravým tlačítkem) a v Nastavení zase vrátit.
+- **Úvodní průvodce** při prvním spuštění nabídne instalaci hooks a ikonu v řádku nabídek. Obojí jde později změnit v Nastavení.
 
 ## Sestavení
 
@@ -46,7 +49,7 @@ Protože Command Line Tools neobsahují makra SwiftUI, kód nepoužívá `@State
 
 ## Hooks pro přesný stav
 
-Bez hooks se stav sessions jen odhaduje. Instalace přidá do `~/.claude/settings.json` hooks pro události SessionStart, UserPromptSubmit, PostToolUse, PermissionRequest, Notification, Stop a SessionEnd:
+Bez hooks se stav sessions jen odhaduje. Nejjednodušší je nainstalovat je z aplikace (úvodní průvodce nebo Nastavení → Hooks). Instalace přidá do `~/.claude/settings.json` hooks pro události SessionStart, UserPromptSubmit, PostToolUse, PermissionRequest, Notification, Stop a SessionEnd:
 
 ```bash
 python3 hooks/install.py
@@ -79,6 +82,8 @@ Formáty těchto souborů jsou interní a nedokumentované, takže je nová verz
 .build/release/ClaudeOverview --dump                     # výpis načtených projektů a stavů
 .build/release/ClaudeOverview --render-menubar out.png   # obsah menu baru jako obrázek
 echo "Mám pokračovat?" | .build/release/ClaudeOverview --check-question
+ClaudeOverview.app/Contents/MacOS/ClaudeOverview --install-hooks     # instalace hooks (i --uninstall-hooks)
+open ClaudeOverview.app --args --onboarding              # otevře úvodního průvodce
 open ClaudeOverview.app --args --project Homeki          # otevře rovnou detail projektu
 open ClaudeOverview.app --args --board                   # otevře rovnou Dashboard
 open ClaudeOverview.app --args --open-instruction "$PWD/README.md"   # náhled Markdownu

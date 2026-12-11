@@ -11,6 +11,12 @@ struct ClaudeOverviewApp: App {
             Scanner.dump()
             exit(0)
         }
+        for (flag, action) in [("--install-hooks", HooksInstaller.install), ("--uninstall-hooks", HooksInstaller.uninstall)]
+        where CommandLine.arguments.contains(flag) {
+            // Instalace a odebrání hooks i z příkazové řádky (stejně jako v Nastavení).
+            do { try action(); print("Hotovo.") } catch { print("Chyba: \(error.localizedDescription)") }
+            exit(0)
+        }
         if CommandLine.arguments.contains("--check-question") {
             // Ladění: přečte odpověď ze stdin a vypíše nalezenou otázku.
             let text = String(data: FileHandle.standardInput.readDataToEndOfFile(), encoding: .utf8) ?? ""
@@ -51,8 +57,12 @@ struct ClaudeOverviewApp: App {
         }
         .windowResizability(.contentSize)
         Settings {
-            SettingsView()
+            SettingsView().environmentObject(store)
         }
+        Window("Vítej v Claude Overview", id: "onboarding") {
+            OnboardingView().environmentObject(store)
+        }
+        .windowResizability(.contentSize)
         MenuBarExtra(isInserted: $showInMenuBar) {
             MenuBarView().environmentObject(store)
         } label: {

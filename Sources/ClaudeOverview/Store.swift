@@ -2,7 +2,11 @@ import SwiftUI
 
 @MainActor
 final class Store: ObservableObject {
+    /// Projekty k zobrazení: bez ručně skrytých a (podle nastavení) bez archivovaných.
     @Published var projects: [Project] = []
+    /// Všechno, co Scanner našel, před filtrováním.
+    @Published private(set) var allProjects: [Project] = []
+    @Published private(set) var hiddenProjectIds: Set<String> = Set(UserDefaults.standard.stringArray(forKey: SettingsKey.hiddenProjects) ?? [])
     @Published var lastRefresh: Date?
     @Published var isLoading = false
     @Published var selection: SidebarItem? = CommandLine.arguments.contains("--board") ? .board : .all
@@ -24,6 +28,50 @@ final class Store: ObservableObject {
             Task { @MainActor in self?.refresh() }
         }
         watchEvents()
+        // Změna v Nastavení (archivované, skryté projekty) se projeví hned.
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.applyFilters() }
+        }
+    }
+
+    // MARK: Skryté a archivované
+
+    var showArchived: Bool { UserDefaults.standard.bool(forKey: SettingsKey.showArchived) }
+
+    /// Archivované sessions (v aplikaci Claude) a projekty, které mají jen archivované sessions,
+    /// se ve výchozím stavu nezobrazují. Ručně skryté projekty se nezobrazují nikdy.
+    func applyFilters() {
+        let ids = Set(UserDefaults.standard.stringArray(forKey: SettingsKey.hiddenProjects) ?? [])
+        if ids != hiddenProjectIds { hiddenProjectIds = ids }
+        let archived = showArchived
+        let filtered: [Project] = allProjects.compactMap { p in
+            if ids.contains(p.id) { return nil }
+            guard !archived else { return p }
+            var q = p
+            q.sessions = p.sessions.filter { !$0.archivedInApp }
+            return q.sessions.isEmpty ? nil : q
+        }
+        if filtered != projects { projects = filtered }
+        if case .project(let id) = selection, !filtered.contains(where: { $0.id == id }) { selection = .all }
+    }
+
+    /// Kolik sessions je teď skrytých, protože jsou archivované.
+    var hiddenArchivedCount: Int {
+        showArchived ? 0 : allProjects.filter { !hiddenProjectIds.contains($0.id) }
+            .reduce(0) { $0 + $1.sessions.filter(\.archivedInApp).count }
+    }
+
+    var hiddenProjects: [(id: String, name: String)] {
+        hiddenProjectIds.map { id in (id, allProjects.first { $0.id == id }?.name ?? URL(fileURLWithPath: id).lastPathComponent) }
+            .sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
+    }
+
+    func hide(_ p: Project) { setHidden(hiddenProjectIds.union([p.id])) }
+    func unhide(_ id: String) { setHidden(hiddenProjectIds.subtracting([id])) }
+
+    private func setHidden(_ ids: Set<String>) {
+        UserDefaults.standard.set(Array(ids).sorted(), forKey: SettingsKey.hiddenProjects)
+        applyFilters()
     }
 
     /// Při zápisu hooku do logu obnovíme stav hned (s krátkým zpožděním, ať se události nahromadí).
@@ -59,7 +107,8 @@ final class Store: ObservableObject {
             let result = Scanner.buildProjects()
             let global = Instructions.global()
             await MainActor.run {
-                self.projects = result
+                self.allProjects = result
+                self.applyFilters()
                 self.globalInstructions = global
                 if let name = self.pendingSelection, let p = result.first(where: { $0.name == name }) {
                     self.selection = .project(p.id)

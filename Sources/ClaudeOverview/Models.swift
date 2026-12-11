@@ -47,6 +47,8 @@ struct SessionInfo: Identifiable, Hashable {
     /// ID session v aplikaci Claude (local_…), pokud ji aplikace zná.
     var desktopId: String?
     var archivedInApp = false
+    /// Z kolika přepisů je session složená (přesuny mezi složkami, převíjení).
+    var mergedParts = 1
     /// Projekt (skupina) z postranního panelu aplikace Claude.
     var appGroupId: String?
     var appGroupName: String?
