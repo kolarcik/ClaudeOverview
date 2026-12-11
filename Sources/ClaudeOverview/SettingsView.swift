@@ -6,6 +6,34 @@ enum SettingsKey {
     static let hiddenProjects = "hiddenProjects"
     static let onboardingDone = "onboardingDone"
     static let timelineCollapsed = "timelineCollapsed"
+    static let appearance = "appearance"
+}
+
+/// Vzhled aplikace: podle systému, nebo napevno světlý či tmavý.
+enum AppAppearance: String, CaseIterable, Identifiable {
+    case system, light, dark
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .system: "Podle systému"
+        case .light: "Světlý"
+        case .dark: "Tmavý"
+        }
+    }
+
+    static var current: AppAppearance {
+        AppAppearance(rawValue: UserDefaults.standard.string(forKey: SettingsKey.appearance) ?? "") ?? .system
+    }
+
+    /// Nastaví vzhled celé aplikace (všechna okna i okénko v řádku nabídek).
+    @MainActor static func apply() {
+        switch current {
+        case .system: NSApp.appearance = nil
+        case .light: NSApp.appearance = NSAppearance(named: .aqua)
+        case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
+        }
+    }
 }
 
 /// Stav akce s hooks (instalace, odebrání) pro Nastavení i úvodní průvodce.
@@ -41,6 +69,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.showInMenuBar) private var showInMenuBar = true
     @AppStorage(SettingsKey.showArchived) private var showArchived = false
     @AppStorage(SettingsKey.onboardingDone) private var onboardingDone = false
+    @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
     @StateObject private var hooks = HooksModel()
     @Environment(\.openWindow) private var openWindow
 
@@ -50,6 +79,13 @@ struct SettingsView: View {
                 Toggle("Zobrazovat v řádku nabídek", isOn: $showInMenuBar)
                 Text("Ikona v řádku nabídek ukazuje, kolik sessions na tebe čeká, a po kliknutí rychlý přehled aktivních projektů. Když ji vypneš, Claude Overview zůstane dostupný z Docku.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+
+            Section("Vzhled") {
+                Picker("Motiv", selection: $appearance) {
+                    ForEach(AppAppearance.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                .pickerStyle(.segmented)
             }
 
             Section("Zobrazení") {

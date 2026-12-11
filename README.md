@@ -42,6 +42,7 @@ Snímky jsou z ukázkového režimu s vymyšlenými projekty (`--demo`).
 - Projekty z postranního panelu aplikace Claude mají přednost před složkou.
 - Části jedné session aplikace Claude (po přesunu do jiné složky nebo převinutí) se slučují do jedné session.
 - **Archivované sessions** (v aplikaci Claude) a projekty jen s archivovanými sessions jsou skryté; zapneš je v Nastavení. Projekty jde i ručně skrýt (pravým tlačítkem) a v Nastavení zase vrátit.
+- **Vzhled:** podle systému, světlý, nebo tmavý (Nastavení → Vzhled).
 - **Úvodní průvodce** při prvním spuštění nabídne instalaci hooks a ikonu v řádku nabídek. Obojí jde později změnit v Nastavení.
 
 ## Sestavení

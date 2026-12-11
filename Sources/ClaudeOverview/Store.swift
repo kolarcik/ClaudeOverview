@@ -30,8 +30,12 @@ final class Store: ObservableObject {
         watchEvents()
         // Změna v Nastavení (archivované, skryté projekty) se projeví hned.
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.applyFilters() }
+            Task { @MainActor in
+                self?.applyFilters()
+                AppAppearance.apply()
+            }
         }
+        DispatchQueue.main.async { AppAppearance.apply() }
     }
 
     // MARK: Skryté a archivované
