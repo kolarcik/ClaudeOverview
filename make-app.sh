@@ -22,7 +22,7 @@ cat > $APP/Contents/Info.plist <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleName</key><string>Claude Overview</string>
-<key>CFBundleIdentifier</key><string>local.claude-overview</string>
+<key>CFBundleIdentifier</key><string>tech.synot.ClaudeOverview</string>
 <key>CFBundleExecutable</key><string>ClaudeOverview</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>0.3</string>
@@ -36,5 +36,15 @@ cat > $APP/Contents/Info.plist <<PLIST
 <key>NSAppleEventsUsageDescription</key><string>Pro otevření session v Terminálu.</string>
 </dict></plist>
 PLIST
-codesign --force --sign - $APP >/dev/null 2>&1 || true
+# Podpis stejně jako MacMetrix: Developer ID Application, hardened runtime, časové razítko.
+# Identitu lze zadat v SIGN_IDENTITY, jinak se použije první „Developer ID Application“ z klíčenky.
+# Bez ní se aplikace podepíše jen lokálně (ad-hoc) a na jiném Macu ji Gatekeeper zablokuje.
+SIGN_IDENTITY=${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application:.*\)"/\1/p' | head -n 1)}
+if [[ -n "$SIGN_IDENTITY" ]]; then
+  codesign --force --options runtime --timestamp --entitlements ClaudeOverview.entitlements --sign "$SIGN_IDENTITY" $APP
+  echo "Podepsáno: $SIGN_IDENTITY"
+else
+  codesign --force --sign - $APP >/dev/null 2>&1 || true
+  echo "Varování: v klíčence není certifikát Developer ID Application, aplikace je podepsaná jen ad-hoc."
+fi
 echo "Hotovo: $PWD/$APP"

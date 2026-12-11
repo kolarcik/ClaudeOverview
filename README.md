@@ -31,7 +31,16 @@ DMG pro release (vznikne v `dist/`):
 ./make-dmg.sh
 ```
 
-Aplikace je podepsaná jen lokálně (ad-hoc), ne certifikátem Apple Developer, a není notarizovaná. Na jiném Macu ji proto macOS při prvním spuštění zablokuje: otevři ji přes pravé tlačítko → Otevřít, nebo ji povol v Nastavení systému → Soukromí a zabezpečení.
+Podepisování je stejné jako u MacMetrix: aplikace se podepíše certifikátem **Developer ID Application** (tým 3ZN9TSG9S7) s hardened runtime a časovým razítkem, DMG se podepíše, notarizuje u Apple a lístek se k němu sešije (`stapler`). Potřebuješ k tomu:
+
+1. certifikát Developer ID Application v klíčence (skript ho najde sám, případně ho zadej v `SIGN_IDENTITY`),
+2. profil pro notarizaci v klíčence (jednou):
+
+```bash
+xcrun notarytool store-credentials notary --apple-id <tvé Apple ID> --team-id 3ZN9TSG9S7
+```
+
+Bez certifikátu se aplikace podepíše jen lokálně (ad-hoc) a na jiném Macu ji Gatekeeper zablokuje. Bez profilu je DMG podepsané, ale ne notarizované. Skript v obou případech vypíše varování.
 
 Protože Command Line Tools neobsahují makra SwiftUI, kód nepoužívá `@State` ani `@Observable`. Stav drží `Store` (`ObservableObject`) a nastavení `@AppStorage`.
 
