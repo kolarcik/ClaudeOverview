@@ -26,8 +26,8 @@ cat > $APP/Contents/Info.plist <<PLIST
 <key>CFBundleIdentifier</key><string>tech.synot.ClaudeOverview</string>
 <key>CFBundleExecutable</key><string>ClaudeOverview</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.5</string>
-<key>CFBundleVersion</key><string>5</string>
+<key>CFBundleShortVersionString</key><string>0.6</string>
+<key>CFBundleVersion</key><string>6</string>
 <key>CFBundleDevelopmentRegion</key><string>cs</string>
 <key>CFBundleLocalizations</key><array><string>cs</string></array>
 <key>CFBundleIconFile</key><string>AppIcon</string>
