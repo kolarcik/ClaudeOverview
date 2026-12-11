@@ -16,8 +16,9 @@ rm -f "$OUT"
 hdiutil create -volname "Claude Overview $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$OUT" >/dev/null
 rm -rf "$STAGE"
 
-SIGN_IDENTITY=$(codesign -dvv ClaudeOverview.app 2>&1 | sed -n 's/^Authority=\(Developer ID Application:.*\)/\1/p' | head -n 1)
-if [[ -n "$SIGN_IDENTITY" ]]; then
+# DMG podepíšeme stejnou identitou jako aplikaci (podle SHA-1 z klíčenky).
+SIGN_IDENTITY=${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | grep "Developer ID Application" | awk '{print $2}' | head -n 1)}
+if [[ -n "$SIGN_IDENTITY" ]] && codesign -dvv ClaudeOverview.app 2>&1 | grep -q "^Authority=Developer ID Application"; then
   codesign --force --timestamp --sign "$SIGN_IDENTITY" "$OUT"
   NOTARY_PROFILE=${NOTARY_PROFILE:-notary}
   if xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" >/dev/null 2>&1; then

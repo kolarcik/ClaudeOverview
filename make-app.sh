@@ -37,12 +37,13 @@ cat > $APP/Contents/Info.plist <<PLIST
 </dict></plist>
 PLIST
 # Podpis stejně jako MacMetrix: Developer ID Application, hardened runtime, časové razítko.
-# Identitu lze zadat v SIGN_IDENTITY, jinak se použije první „Developer ID Application“ z klíčenky.
+# Identitu lze zadat v SIGN_IDENTITY (název nebo SHA-1), jinak se použije první „Developer ID Application“
+# z klíčenky. Bere se podle SHA-1, protože název s diakritikou se při předání mezi nástroji poškodí.
 # Bez ní se aplikace podepíše jen lokálně (ad-hoc) a na jiném Macu ji Gatekeeper zablokuje.
-SIGN_IDENTITY=${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application:.*\)"/\1/p' | head -n 1)}
+SIGN_IDENTITY=${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | grep "Developer ID Application" | awk '{print $2}' | head -n 1)}
 if [[ -n "$SIGN_IDENTITY" ]]; then
   codesign --force --options runtime --timestamp --entitlements ClaudeOverview.entitlements --sign "$SIGN_IDENTITY" $APP
-  echo "Podepsáno: $SIGN_IDENTITY"
+  echo "Podepsáno certifikátem Developer ID ($SIGN_IDENTITY)"
 else
   codesign --force --sign - $APP >/dev/null 2>&1 || true
   echo "Varování: v klíčence není certifikát Developer ID Application, aplikace je podepsaná jen ad-hoc."
