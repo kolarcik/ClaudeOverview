@@ -24,6 +24,7 @@ final class Board: ObservableObject {
     private let url = Scanner.overviewDir.appendingPathComponent("board.json")
 
     init() {
+        if Demo.isOn { columns = Demo.board; return }
         if let data = try? Data(contentsOf: url),
            let saved = try? JSONDecoder().decode([BoardColumn].self, from: data), !saved.isEmpty {
             columns = saved
@@ -116,6 +117,7 @@ final class Board: ObservableObject {
     }
 
     private func save() {
+        guard !Demo.isOn else { return }
         try? FileManager.default.createDirectory(at: Scanner.overviewDir, withIntermediateDirectories: true)
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .sortedKeys]

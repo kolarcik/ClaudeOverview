@@ -1,6 +1,33 @@
-# Claude Overview
+<p align="center">
+  <img src="docs/icon.png" width="128" height="128" alt="Ikona aplikace Claude Overview">
+</p>
 
-Aplikace pro macOS, která přehledně ukazuje rozdělané projekty a sessions v Claude Code: v jakém jsou stavu, co na tebe čeká a jak daleko je práce v gitu.
+<h1 align="center">Claude Overview</h1>
+
+<p align="center">
+  Aplikace pro macOS, která přehledně ukazuje rozdělané projekty a sessions v Claude Code:<br>
+  v jakém jsou stavu, co na tebe čeká a jak daleko je práce v gitu.
+</p>
+
+<p align="center">
+  <a href="https://github.com/kolarcik/ClaudeOverview/releases/latest">Stáhnout poslední verzi (DMG)</a>
+</p>
+
+## Náhledy
+
+Snímky jsou z ukázkového režimu s vymyšlenými projekty (`--demo`).
+
+**Přehled:** co právě běží nebo na tebe čeká, karty projektů se stavem a důvodem, časová osa sessions.
+
+![Přehled projektů](docs/screenshots/overview.png)
+
+**Dashboard:** projekty rozřazené do sloupců jako v kanbanu.
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+**Detail projektu:** kde jsi skončil, instrukce a agenti, sessions a stav gitu.
+
+![Detail projektu](docs/screenshots/detail.png)
 
 ## Co umí
 
@@ -84,6 +111,8 @@ Formáty těchto souborů jsou interní a nedokumentované, takže je nová verz
 echo "Mám pokračovat?" | .build/release/ClaudeOverview --check-question
 ClaudeOverview.app/Contents/MacOS/ClaudeOverview --install-hooks     # instalace hooks (i --uninstall-hooks)
 open ClaudeOverview.app --args --onboarding              # otevře úvodního průvodce
+open ClaudeOverview.app --args --demo                    # ukázkový režim s vymyšlenými projekty (pro snímky)
+open ClaudeOverview.app --args --window-size 1440x900    # velikost hlavního okna
 open ClaudeOverview.app --args --project Homeki          # otevře rovnou detail projektu
 open ClaudeOverview.app --args --board                   # otevře rovnou Dashboard
 open ClaudeOverview.app --args --open-instruction "$PWD/README.md"   # náhled Markdownu

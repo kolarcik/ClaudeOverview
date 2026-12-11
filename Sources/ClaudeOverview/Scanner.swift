@@ -17,6 +17,7 @@ enum Scanner {
     // MARK: - Public
 
     static func buildProjects() -> [Project] {
+        if Demo.isOn { return Demo.projects() }
         let live = scanLive()
         let hooks = scanHooks()
         var sessions = scanTranscripts()

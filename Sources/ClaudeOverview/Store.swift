@@ -10,7 +10,7 @@ final class Store: ObservableObject {
     @Published var lastRefresh: Date?
     @Published var isLoading = false
     @Published var selection: SidebarItem? = CommandLine.arguments.contains("--board") ? .board : .all
-    @Published var hooksInstalled = Scanner.hooksInstalled
+    @Published var hooksInstalled = Demo.isOn || Scanner.hooksInstalled
     @Published var globalInstructions: [InstructionFile] = []
     private var timer: Timer?
     private var watcher: DispatchSourceFileSystemObject?
@@ -41,7 +41,7 @@ final class Store: ObservableObject {
     /// Archivované sessions (v aplikaci Claude) a projekty, které mají jen archivované sessions,
     /// se ve výchozím stavu nezobrazují. Ručně skryté projekty se nezobrazují nikdy.
     func applyFilters() {
-        let ids = Set(UserDefaults.standard.stringArray(forKey: SettingsKey.hiddenProjects) ?? [])
+        let ids = Demo.isOn ? [] : Set(UserDefaults.standard.stringArray(forKey: SettingsKey.hiddenProjects) ?? [])
         if ids != hiddenProjectIds { hiddenProjectIds = ids }
         let archived = showArchived
         let filtered: [Project] = allProjects.compactMap { p in
@@ -105,7 +105,7 @@ final class Store: ObservableObject {
         isLoading = true
         Task.detached(priority: .utility) {
             let result = Scanner.buildProjects()
-            let global = Instructions.global()
+            let global = Demo.isOn ? [] : Instructions.global()
             await MainActor.run {
                 self.allProjects = result
                 self.applyFilters()
@@ -116,7 +116,7 @@ final class Store: ObservableObject {
                 }
                 self.lastRefresh = Date()
                 self.isLoading = false
-                self.hooksInstalled = Scanner.hooksInstalled
+                self.hooksInstalled = Demo.isOn || Scanner.hooksInstalled
                 if self.rerun { self.rerun = false; self.refresh() }
             }
         }
