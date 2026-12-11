@@ -9,6 +9,7 @@ Aplikace pro macOS, která přehledně ukazuje rozdělané projekty a sessions v
 - **Časová osa** sessions za posledních 14 dní.
 - **Dashboard** jako kanban: projekty přetahuješ mezi sloupci, které si můžeš přidat, přejmenovat (dvojklikem), posunout i smazat. Rozřazení se ukládá do `~/.claude-overview/board.json`, nové projekty padají do sloupce Nezařazené.
 - **Detail projektu**: kde jsi skončil (poslední prompt a odpověď), seznam sessions, necommitnuté soubory.
+- **Instrukce a agenti**: CLAUDE.md, AGENTS.md (i vnořené), `.claude/agents`, `commands`, `skills`, `rules`, Copilot instrukce, README a paměť Claude Code. Kliknutím se otevřou naformátované v samostatném okně (s přepnutím na zdroj). Globální instrukce z `~/.claude` mají vlastní položku v postranním panelu.
 - **Otevření session v aplikaci Claude** (nebo pokračování v Terminálu).
 - **Ikona v řádku nabídek** s počtem sessions, které na tebe čekají. Dá se vypnout v Nastavení.
 - Projekty z postranního panelu aplikace Claude mají přednost před složkou.
@@ -71,6 +72,7 @@ Formáty těchto souborů jsou interní a nedokumentované, takže je nová verz
 echo "Mám pokračovat?" | .build/release/ClaudeOverview --check-question
 open ClaudeOverview.app --args --project Homeki          # otevře rovnou detail projektu
 open ClaudeOverview.app --args --board                   # otevře rovnou Dashboard
+open ClaudeOverview.app --args --open-instruction "$PWD/README.md"   # náhled Markdownu
 open ClaudeOverview.app --args --about                   # otevře okno O aplikaci
 open ClaudeOverview.app --args --settings                # otevře Nastavení
 ```

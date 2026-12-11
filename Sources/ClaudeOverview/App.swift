@@ -42,6 +42,10 @@ struct ClaudeOverviewApp: App {
         .commands {
             CommandGroup(replacing: .appInfo) { AboutMenuButton() }
         }
+        WindowGroup("Instrukce", for: URL.self) { $url in
+            if let url = url { InstructionViewer(url: url) }
+        }
+        .defaultSize(width: 820, height: 820)
         Window("O aplikaci Claude Overview", id: "about") {
             AboutView().frame(width: 480, height: 600)
         }

@@ -102,6 +102,7 @@ enum Scanner {
             p.status = status(for: p)
             p.stage = stage(for: git)
             p.statusReason = reason(for: p)
+            if let folder { p.instructions = Instructions.find(in: folder) }
             projects.append(p)
         }
         return projects.sorted {
@@ -594,6 +595,7 @@ enum Scanner {
             let g = p.git.map { "větev \($0.branch ?? "?"), změn \($0.changedFiles.count), ahead \($0.ahead.map(String.init) ?? "–")" } ?? "bez gitu"
             print("\(p.name) [\(p.status.label)] fáze \(p.stage) · \(p.sessions.count) sessions · \(g)")
             print("   → \(p.statusReason)")
+            if !p.instructions.isEmpty { print("   instrukce: " + p.instructions.map { "\($0.kind.title): \($0.displayPath)" }.joined(separator: ", ")) }
             for s in p.sessions.prefix(4) {
                 print("   - \(s.title.prefix(50)) | \(s.phase?.label ?? "-")\(s.phaseFromHooks ? " (hooks)" : "") | \(s.end)")
             }

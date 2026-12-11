@@ -3,6 +3,7 @@ import SwiftUI
 enum SidebarItem: Hashable {
     case all
     case board
+    case globalInstructions
     case status(ProjectStatus)
     case project(String)
 }
@@ -18,6 +19,7 @@ struct ContentView: View {
                 Section {
                     Label("Přehled", systemImage: "square.grid.2x2").tag(SidebarItem.all)
                     Label("Dashboard", systemImage: "rectangle.split.3x1").tag(SidebarItem.board)
+                    Label("Globální instrukce", systemImage: "doc.text").tag(SidebarItem.globalInstructions)
                 }
                 Section("Stav") {
                     ForEach(ProjectStatus.allCases, id: \.self) { s in
@@ -40,6 +42,8 @@ struct ContentView: View {
                 OverviewView(filter: s, selection: $store.selection)
             case .board:
                 BoardView()
+            case .globalInstructions:
+                GlobalInstructionsView()
             default:
                 OverviewView(filter: nil, selection: $store.selection)
             }
@@ -48,6 +52,10 @@ struct ContentView: View {
             // Ladění: --about otevře rovnou okno O aplikaci.
             if CommandLine.arguments.contains("--about") { openWindow(id: "about") }
             if CommandLine.arguments.contains("--settings") { openSettings() }
+            let args = CommandLine.arguments
+            if let i = args.firstIndex(of: "--open-instruction"), i + 1 < args.count {
+                openWindow(value: URL(fileURLWithPath: args[i + 1]))
+            }
         }
         .toolbar {
             ToolbarItem {

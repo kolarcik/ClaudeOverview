@@ -129,6 +129,8 @@ struct Project: Identifiable, Hashable {
     var isAppGroup = false
     /// Složka projektu na disku (u projektu z aplikace ta, kde jeho sessions nejčastěji běží).
     var folder: String?
+    /// CLAUDE.md, AGENTS.md, agenti, příkazy, skills, paměť… (viz Instructions).
+    var instructions: [InstructionFile] = []
     var sessions: [SessionInfo]
     var git: GitInfo?
     var status: ProjectStatus

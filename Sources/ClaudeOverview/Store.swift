@@ -7,6 +7,7 @@ final class Store: ObservableObject {
     @Published var isLoading = false
     @Published var selection: SidebarItem? = CommandLine.arguments.contains("--board") ? .board : .all
     @Published var hooksInstalled = Scanner.hooksInstalled
+    @Published var globalInstructions: [InstructionFile] = []
     private var timer: Timer?
     private var watcher: DispatchSourceFileSystemObject?
     private var pending: DispatchWorkItem?
@@ -56,8 +57,10 @@ final class Store: ObservableObject {
         isLoading = true
         Task.detached(priority: .utility) {
             let result = Scanner.buildProjects()
+            let global = Instructions.global()
             await MainActor.run {
                 self.projects = result
+                self.globalInstructions = global
                 if let name = self.pendingSelection, let p = result.first(where: { $0.name == name }) {
                     self.selection = .project(p.id)
                     self.pendingSelection = nil

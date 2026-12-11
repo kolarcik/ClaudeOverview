@@ -14,6 +14,10 @@ struct ProjectDetailView: View {
                 HStack(alignment: .top, spacing: 24) {
                     VStack(alignment: .leading, spacing: 24) {
                         if let s = project.latestSession { whereYouLeft(s) }
+                        if project.folder != nil {
+                            InstructionList(files: project.instructions,
+                                            empty: "Projekt nemá CLAUDE.md, AGENTS.md ani jiné instrukce pro agenty.")
+                        }
                         sessionsList
                     }
                     .frame(maxWidth: .infinity)
