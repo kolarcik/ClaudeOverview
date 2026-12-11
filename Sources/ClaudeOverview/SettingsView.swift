@@ -5,6 +5,7 @@ enum SettingsKey {
     static let showArchived = "showArchived"
     static let hiddenProjects = "hiddenProjects"
     static let onboardingDone = "onboardingDone"
+    static let timelineCollapsed = "timelineCollapsed"
 }
 
 /// Stav akce s hooks (instalace, odebrání) pro Nastavení i úvodní průvodce.

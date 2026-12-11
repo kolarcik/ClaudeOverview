@@ -45,6 +45,9 @@ struct ClaudeOverviewApp: App {
                 .environmentObject(board)
                 .frame(minWidth: 1000, minHeight: 680)
         }
+        // Kompaktní panel: s velkým panelem SwiftUI posune obsah detailu o ~14 bodů dolů,
+        // aniž by ho zmenšil, a spodek okna (připnutá časová osa) se ořízne.
+        .windowToolbarStyle(.unifiedCompact)
         .commands {
             CommandGroup(replacing: .appInfo) { AboutMenuButton() }
         }

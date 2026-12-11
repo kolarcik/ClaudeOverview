@@ -53,6 +53,15 @@ struct ContentView: View {
             // Ladění: --about otevře rovnou okno O aplikaci.
             if CommandLine.arguments.contains("--about") { openWindow(id: "about") }
             if CommandLine.arguments.contains("--settings") { openSettings() }
+            // Ladění: --window-size 1000x700 nastaví velikost hlavního okna.
+            if let i = CommandLine.arguments.firstIndex(of: "--window-size"), i + 1 < CommandLine.arguments.count {
+                let p = CommandLine.arguments[i + 1].split(separator: "x").compactMap { Double($0) }
+                if p.count == 2 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        NSApp.windows.first { $0.isVisible && $0.canBecomeMain }?.setContentSize(NSSize(width: p[0], height: p[1]))
+                    }
+                }
+            }
             // Úvodní průvodce při prvním spuštění (nebo ladicí --onboarding).
             if !UserDefaults.standard.bool(forKey: SettingsKey.onboardingDone) || CommandLine.arguments.contains("--onboarding") {
                 openWindow(id: "onboarding")
@@ -85,6 +94,7 @@ struct ContentView: View {
 
 struct OverviewView: View {
     @EnvironmentObject var store: Store
+    @AppStorage(SettingsKey.timelineCollapsed) private var timelineCollapsed = false
     let filter: ProjectStatus?
     @Binding var selection: SidebarItem?
 
@@ -92,58 +102,85 @@ struct OverviewView: View {
         store.projects.filter { !$0.isScratch && (filter == nil || $0.status == filter) }
     }
 
+    /// Výška okna, podle které se určí, kolik řádků časové osy se vejde.
+    @StateObject private var size = ViewSize()
+
+    /// Připnutá osa smí zabrat zhruba třetinu výšky (pevná část panelu má asi 150 pt):
+    /// na nejmenším okně 2 řádky, na běžném 3, na velkém 4.
+    private var timelineRows: Int { max(1, min(4, Int((size.height * 0.34 - 150) / 30))) }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(filter?.label ?? "Přehled").font(.largeTitle.bold())
-                    Text(subtitle).foregroundStyle(.secondary)
-                }
+        // Časová osa je připnutá dole, panely nad ní se posouvají. Svislé rozložení dá ose
+        // přesně její výšku a projektům zbytek okna, takže se osa nikdy neořízne.
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(filter?.label ?? "Přehled").font(.largeTitle.bold())
+                        Text(subtitle).foregroundStyle(.secondary)
+                    }
 
-                if !store.hooksInstalled { HooksBanner() }
+                    if !store.hooksInstalled { HooksBanner() }
 
-                if filter == nil, !store.attention.isEmpty {
+                    if filter == nil, !store.attention.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Teď aktivní").font(.headline)
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 380), spacing: 12, alignment: .top)], spacing: 12) {
+                                ForEach(store.attention) { p in AttentionRow(project: p) { selection = .project(p.id) } }
+                            }
+                        }
+                    }
+
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Teď aktivní").font(.headline)
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 380), spacing: 12, alignment: .top)], spacing: 12) {
-                            ForEach(store.attention) { p in AttentionRow(project: p) { selection = .project(p.id) } }
+                        Text("Projekty").font(.headline)
+                        if shown.isEmpty { Text("Nic tu není.").foregroundStyle(.secondary) }
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 14, alignment: .top)], spacing: 14) {
+                            ForEach(shown) { p in
+                                Button { selection = .project(p.id) } label: { ProjectCard(project: p) }
+                                    .buttonStyle(.plain)
+                                    .contextMenu {
+                                        Button("Otevřít detail") { selection = .project(p.id) }
+                                        Button("Skrýt projekt") { store.hide(p) }
+                                    }
+                            }
                         }
                     }
                 }
-
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Projekty").font(.headline)
-                    if shown.isEmpty { Text("Nic tu není.").foregroundStyle(.secondary) }
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 14, alignment: .top)], spacing: 14) {
-                        ForEach(shown) { p in
-                            Button { selection = .project(p.id) } label: { ProjectCard(project: p) }
-                                .buttonStyle(.plain)
-                                .contextMenu {
-                                    Button("Otevřít detail") { selection = .project(p.id) }
-                                    Button("Skrýt projekt") { store.hide(p) }
-                                }
-                        }
-                    }
-                }
+                .padding(28)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(28)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        // Časová osa je připnutá dole, panely nad ní se posouvají.
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+            .frame(maxHeight: .infinity)
+            Divider()
+            // Osa se dá sbalit na jeden řádek (pamatuje se), aby na malém okně nezabírala místo kartám.
             VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Časová osa sessions").font(.headline)
-                    Text("posledních 14 dní").font(.caption).foregroundStyle(.secondary)
+                Button { timelineCollapsed.toggle() } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Image(systemName: "chevron.down")
+                            .rotationEffect(.degrees(timelineCollapsed ? -90 : 0))
+                            .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        Text("Časová osa sessions").font(.headline)
+                        Text("posledních 14 dní").font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                    }
+                    .contentShape(Rectangle())
                 }
-                SessionTimeline(projects: store.projects.filter { filter == nil || $0.status == filter })
+                .buttonStyle(.plain)
+                .accessibilityLabel(timelineCollapsed ? "Rozbalit časovou osu" : "Sbalit časovou osu")
+                if !timelineCollapsed {
+                    SessionTimeline(projects: store.projects.filter { filter == nil || $0.status == filter },
+                                    maxRows: timelineRows)
+                }
             }
-            .fixedSize(horizontal: false, vertical: true) // jen tak vysoké, kolik osa potřebuje
-            .padding(.horizontal, 28).padding(.top, 14).padding(.bottom, 20)
+            .padding(.horizontal, 28).padding(.top, 12).padding(.bottom, timelineCollapsed ? 12 : 20)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true) // jen tak vysoké, kolik osa potřebuje
             .background(.bar)
-            .overlay(alignment: .top) { Divider() }
+            .layoutPriority(1) // osa dostane svou výšku dřív než posuvné projekty
         }
+        .background(GeometryReader { g in
+            Color.clear.onAppear { size.height = g.size.height }
+                .onChange(of: g.size.height) { _, h in size.height = h }
+        })
     }
 
     private var subtitle: String {
@@ -262,6 +299,8 @@ struct ProjectCard: View {
 
 struct SessionTimeline: View {
     let projects: [Project]
+    /// Kolik řádků projektů je vidět najednou; další se posouvají uvnitř osy.
+    var maxRows = 4
     private let days = 14
     private var range: (Date, Date) {
         let end = Calendar.current.startOfDay(for: Date()).addingTimeInterval(86400)
@@ -282,41 +321,41 @@ struct SessionTimeline: View {
                 }
             }
             ScrollView {
-            VStack(alignment: .leading, spacing: 4) {
-            ForEach(rows) { p in
-                HStack(spacing: 0) {
-                    Text(p.name).font(.callout).lineLimit(1).frame(width: 150, alignment: .leading)
-                    GeometryReader { geo in
-                        let w = geo.size.width
-                        ZStack(alignment: .leading) {
-                            HStack(spacing: 0) {
-                                ForEach(0..<days, id: \.self) { _ in
-                                    Rectangle().fill(Color.clear).overlay(alignment: .trailing) {
-                                        Rectangle().fill(Color.secondary.opacity(0.12)).frame(width: 1)
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(rows) { p in
+                        HStack(spacing: 0) {
+                            Text(p.name).font(.callout).lineLimit(1).frame(width: 150, alignment: .leading)
+                            GeometryReader { geo in
+                                let w = geo.size.width
+                                ZStack(alignment: .leading) {
+                                    HStack(spacing: 0) {
+                                        ForEach(0..<days, id: \.self) { _ in
+                                            Rectangle().fill(Color.clear).overlay(alignment: .trailing) {
+                                                Rectangle().fill(Color.secondary.opacity(0.12)).frame(width: 1)
+                                            }
+                                        }
+                                    }
+                                    ForEach(p.sessions) { s in
+                                        let a = max(s.start, from), b = min(max(s.end, s.start.addingTimeInterval(1800)), to)
+                                        if b > a {
+                                            let x = w * a.timeIntervalSince(from) / to.timeIntervalSince(from)
+                                            let bw = max(4, w * b.timeIntervalSince(a) / to.timeIntervalSince(from))
+                                            RoundedRectangle(cornerRadius: 4)
+                                                .fill(color(for: s))
+                                                .frame(width: bw, height: 14)
+                                                .offset(x: x)
+                                                .help("\(s.title)\n\(s.start.formatted()) – \(s.end.formatted())")
+                                        }
                                     }
                                 }
                             }
-                            ForEach(p.sessions) { s in
-                                let a = max(s.start, from), b = min(max(s.end, s.start.addingTimeInterval(1800)), to)
-                                if b > a {
-                                    let x = w * a.timeIntervalSince(from) / to.timeIntervalSince(from)
-                                    let bw = max(4, w * b.timeIntervalSince(a) / to.timeIntervalSince(from))
-                                    RoundedRectangle(cornerRadius: 4)
-                                        .fill(color(for: s))
-                                        .frame(width: bw, height: 14)
-                                        .offset(x: x)
-                                        .help("\(s.title)\n\(s.start.formatted()) – \(s.end.formatted())")
-                                }
-                            }
+                            .frame(height: 26)
                         }
                     }
-                    .frame(height: 26)
                 }
             }
-            }
-            }
-            // Víc projektů se posouvá uvnitř osy, aby připnutý panel nezabral celé okno.
-            .frame(height: min(CGFloat(rows.count) * 30, 240))
+            // Víc projektů se posouvá uvnitř osy, aby připnutý panel nezabral okno.
+            .frame(height: CGFloat(min(rows.count, maxRows)) * 30)
             HStack(spacing: 16) {
                 legend(ProjectStatus.running.color, "běží")
                 legend(ProjectStatus.waiting.color, "ptá se tě")
@@ -355,4 +394,10 @@ struct HooksBanner: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.blue.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
     }
+}
+
+/// Výška pohledu měřená přes GeometryReader (bez makra @State, které Command Line Tools nemají).
+@MainActor
+final class ViewSize: ObservableObject {
+    @Published var height: CGFloat = 900
 }

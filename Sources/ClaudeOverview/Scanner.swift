@@ -555,11 +555,30 @@ enum Scanner {
     }
 
     /// Worktree (…/.claude/worktrees/x) patří k projektu nad ním.
+    /// Složka projektu pro výchozí složku session: worktree patří k repozitáři nad ním
+    /// a podsložka repozitáře (např. Homeki/docs) ke kořeni repozitáře.
     static func projectRoot(_ path: String) -> String {
+        var path = path
         for marker in ["/.claude/worktrees/", "/.worktrees/"] {
-            if let r = path.range(of: marker) { return String(path[..<r.lowerBound]) }
+            if let r = path.range(of: marker) { path = String(path[..<r.lowerBound]); break }
         }
-        return path
+        return repoRoot(path) ?? path
+    }
+
+    private static var repoRoots: [String: String?] = [:]
+    private static let repoLock = NSLock()
+
+    /// Kořen git repozitáře, ve kterém složka leží (s mezipamětí; git se volá jednou na složku).
+    /// Domovská složka ani složky sessions bez projektu se nepřevádějí.
+    static func repoRoot(_ path: String) -> String? {
+        guard !isScratch(path), path != NSHomeDirectory(), FileManager.default.fileExists(atPath: path) else { return nil }
+        repoLock.lock()
+        if let cached = repoRoots[path] { repoLock.unlock(); return cached }
+        repoLock.unlock()
+        let top = run(["rev-parse", "--show-toplevel"], in: path)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let root = (top?.isEmpty == false && top != NSHomeDirectory()) ? top : nil
+        repoLock.lock(); repoRoots[path] = .some(root); repoLock.unlock()
+        return root
     }
 
     static func decodeFolder(_ name: String) -> String {
