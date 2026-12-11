@@ -5,7 +5,7 @@ final class Store: ObservableObject {
     @Published var projects: [Project] = []
     @Published var lastRefresh: Date?
     @Published var isLoading = false
-    @Published var selection: SidebarItem? = .all
+    @Published var selection: SidebarItem? = CommandLine.arguments.contains("--board") ? .board : .all
     @Published var hooksInstalled = Scanner.hooksInstalled
     private var timer: Timer?
     private var watcher: DispatchSourceFileSystemObject?

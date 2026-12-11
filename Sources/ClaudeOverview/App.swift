@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct ClaudeOverviewApp: App {
     @StateObject private var store: Store
+    @StateObject private var board = Board()
     @AppStorage(SettingsKey.showInMenuBar) private var showInMenuBar = true
 
     init() {
@@ -35,6 +36,7 @@ struct ClaudeOverviewApp: App {
         Window("Claude Code · Přehled", id: "main") {
             ContentView()
                 .environmentObject(store)
+                .environmentObject(board)
                 .frame(minWidth: 1000, minHeight: 680)
         }
         .commands {

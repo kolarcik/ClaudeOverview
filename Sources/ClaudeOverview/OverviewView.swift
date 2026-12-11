@@ -2,6 +2,7 @@ import SwiftUI
 
 enum SidebarItem: Hashable {
     case all
+    case board
     case status(ProjectStatus)
     case project(String)
 }
@@ -14,8 +15,11 @@ struct ContentView: View {
     var body: some View {
         NavigationSplitView {
             List(selection: $store.selection) {
+                Section {
+                    Label("Přehled", systemImage: "square.grid.2x2").tag(SidebarItem.all)
+                    Label("Dashboard", systemImage: "rectangle.split.3x1").tag(SidebarItem.board)
+                }
                 Section("Stav") {
-                    row(.all, "Vše", color: .primary, count: store.projects.filter { !$0.isScratch }.count)
                     ForEach(ProjectStatus.allCases, id: \.self) { s in
                         let n = store.projects.filter { $0.status == s && !$0.isScratch }.count
                         if n > 0 { row(.status(s), s.label, color: s.color, count: n) }
@@ -34,6 +38,8 @@ struct ContentView: View {
                 if let p = store.project(id) { ProjectDetailView(project: p) } else { Text("Projekt nenalezen") }
             case .status(let s):
                 OverviewView(filter: s, selection: $store.selection)
+            case .board:
+                BoardView()
             default:
                 OverviewView(filter: nil, selection: $store.selection)
             }

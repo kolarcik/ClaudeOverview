@@ -7,6 +7,7 @@ Aplikace pro macOS, která přehledně ukazuje rozdělané projekty a sessions v
 - **Přehled projektů** s kartami: stav, větev, fáze práce (Rozpracováno → Commit → Push → V main), důvod stavu a poslední session.
 - **Stavy sessions**: čeká na povolení, ptá se tě, pracuje, tvůj tah, otevřená. S hooks jsou přesné a mění se okamžitě.
 - **Časová osa** sessions za posledních 14 dní.
+- **Dashboard** jako kanban: projekty přetahuješ mezi sloupci, které si můžeš přidat, přejmenovat (dvojklikem), posunout i smazat. Rozřazení se ukládá do `~/.claude-overview/board.json`, nové projekty padají do sloupce Nezařazené.
 - **Detail projektu**: kde jsi skončil (poslední prompt a odpověď), seznam sessions, necommitnuté soubory.
 - **Otevření session v aplikaci Claude** (nebo pokračování v Terminálu).
 - **Ikona v řádku nabídek** s počtem sessions, které na tebe čekají. Dá se vypnout v Nastavení.
@@ -69,6 +70,7 @@ Formáty těchto souborů jsou interní a nedokumentované, takže je nová verz
 .build/release/ClaudeOverview --render-menubar out.png   # obsah menu baru jako obrázek
 echo "Mám pokračovat?" | .build/release/ClaudeOverview --check-question
 open ClaudeOverview.app --args --project Homeki          # otevře rovnou detail projektu
+open ClaudeOverview.app --args --board                   # otevře rovnou Dashboard
 open ClaudeOverview.app --args --about                   # otevře okno O aplikaci
 open ClaudeOverview.app --args --settings                # otevře Nastavení
 ```
