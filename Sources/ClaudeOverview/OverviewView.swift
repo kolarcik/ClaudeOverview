@@ -125,17 +125,24 @@ struct OverviewView: View {
                         }
                     }
                 }
-
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("Časová osa sessions").font(.headline)
-                        Text("posledních 14 dní").font(.caption).foregroundStyle(.secondary)
-                    }
-                    SessionTimeline(projects: store.projects.filter { filter == nil || $0.status == filter })
-                }
             }
             .padding(28)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        // Časová osa je připnutá dole, panely nad ní se posouvají.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Časová osa sessions").font(.headline)
+                    Text("posledních 14 dní").font(.caption).foregroundStyle(.secondary)
+                }
+                SessionTimeline(projects: store.projects.filter { filter == nil || $0.status == filter })
+            }
+            .fixedSize(horizontal: false, vertical: true) // jen tak vysoké, kolik osa potřebuje
+            .padding(.horizontal, 28).padding(.top, 14).padding(.bottom, 20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.bar)
+            .overlay(alignment: .top) { Divider() }
         }
     }
 
@@ -266,7 +273,7 @@ struct SessionTimeline: View {
         let rows = projects.filter { $0.lastActivity > from }
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 0) {
-                Color.clear.frame(width: 150)
+                Color.clear.frame(width: 150, height: 1)
                 ForEach(0..<days, id: \.self) { i in
                     let d = from.addingTimeInterval(Double(i) * 86400)
                     Text(i == days - 1 ? "Dnes" : d.formatted(.dateTime.day().month(.defaultDigits)))
@@ -274,6 +281,8 @@ struct SessionTimeline: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
+            ScrollView {
+            VStack(alignment: .leading, spacing: 4) {
             ForEach(rows) { p in
                 HStack(spacing: 0) {
                     Text(p.name).font(.callout).lineLimit(1).frame(width: 150, alignment: .leading)
@@ -304,6 +313,10 @@ struct SessionTimeline: View {
                     .frame(height: 26)
                 }
             }
+            }
+            }
+            // Víc projektů se posouvá uvnitř osy, aby připnutý panel nezabral celé okno.
+            .frame(height: min(CGFloat(rows.count) * 30, 240))
             HStack(spacing: 16) {
                 legend(ProjectStatus.running.color, "běží")
                 legend(ProjectStatus.waiting.color, "ptá se tě")

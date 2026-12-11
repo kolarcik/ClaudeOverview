@@ -29,6 +29,11 @@ enum Scanner {
                 sessions[i].archivedInApp = d.archived
                 sessions[i].appGroupId = d.groupId
                 sessions[i].appGroupName = d.groupName
+                // Složka podle aplikace Claude (po přesunu session je aktuální).
+                if let c = d.cwd, !c.isEmpty {
+                    sessions[i].cwd = c
+                    sessions[i].projectPath = projectRoot(c)
+                }
                 if let t = d.title, !t.isEmpty { sessions[i].title = t }
             }
             let l = live[sid]
@@ -287,6 +292,7 @@ enum Scanner {
         let id: String; let title: String?; let archived: Bool; var groupId: String?; var groupName: String?
         /// Přepis, který aplikace Claude právě používá (ostatní jsou starší části téže session).
         var currentCli: String?
+        var cwd: String?
     }
 
     /// Projekty z postranního panelu aplikace Claude: local_… → (id skupiny, název).
@@ -323,7 +329,8 @@ enum Scanner {
                   let id = o["sessionId"] as? String else { continue }
             let g = groups[id]
             let d = DesktopSession(id: id, title: o["title"] as? String, archived: o["isArchived"] as? Bool ?? false,
-                                   groupId: g?.id, groupName: g?.name, currentCli: o["cliSessionId"] as? String)
+                                   groupId: g?.id, groupName: g?.name, currentCli: o["cliSessionId"] as? String,
+                                   cwd: o["cwd"] as? String)
             for key in ["cliSessionId", "lastAssistantCliSessionId"] {
                 if let cli = o[key] as? String, result[cli] == nil { result[cli] = d }
             }
@@ -510,7 +517,8 @@ enum Scanner {
         for line in tail {
             guard let o = json(line) else { continue }
             if let ts = o["timestamp"] as? String, let d = iso.date(from: ts) { end = max(end ?? d, d) }
-            if let c = o["cwd"] as? String { cwd = c }
+            // Projekt určuje složka, kde session začala – ne pozdější `cd` (např. do docs/images).
+            if cwd == nil, let c = o["cwd"] as? String { cwd = c }
             if let b = o["gitBranch"] as? String, !b.isEmpty { branch = b }
             switch o["type"] as? String {
             case "custom-title": title = o["customTitle"] as? String ?? title
